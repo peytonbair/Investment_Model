@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Tuple
+from typing import Dict, Tuple
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -9,6 +9,16 @@ from flask import Flask, render_template, request
 import yfinance as yf
 
 app = Flask(__name__)
+
+BENCHMARK_SYMBOL = "^GSPC"
+PERIOD_OPTIONS: Dict[str, Tuple[str, int]] = {
+    "1M": ("1 Month", 30),
+    "3M": ("3 Months", 90),
+    "6M": ("6 Months", 180),
+    "1Y": ("1 Year", 365),
+    "2Y": ("2 Years", 730),
+}
+DEFAULT_PERIOD = "1Y"
 
 
 def fetch_price_history(ticker: str, start: datetime, end: datetime) -> pd.DataFrame:
@@ -66,8 +76,15 @@ def calculate_metrics(history: pd.DataFrame) -> Tuple[float, float]:
 
 @app.route("/", methods=["GET", "POST"])
 def index():
-    symbol = request.form.get("symbol", "AAPL").upper()
-    days = 365
+    symbol = request.form.get("symbol", "AAPL").upper().strip()
+    period_key = request.form.get("period", DEFAULT_PERIOD)
+    if period_key not in PERIOD_OPTIONS:
+        period_key = DEFAULT_PERIOD
+    _, days = PERIOD_OPTIONS[period_key]
+
+    if not symbol:
+        symbol = "AAPL"
+
     end = datetime.utcnow()
     start = end - timedelta(days=days)
 
@@ -75,10 +92,11 @@ def index():
     plot_html = ""
     stats = {}
     benchmark_stats = {}
+    comparison_stats = {}
 
     try:
         user_history = fetch_price_history(symbol, start, end)
-        benchmark_history = fetch_price_history("^GSPC", start, end)
+        benchmark_history = fetch_price_history(BENCHMARK_SYMBOL, start, end)
         plot_html = build_figure(symbol, user_history, benchmark_history)
 
         user_return, user_vol = calculate_metrics(user_history)
@@ -92,16 +110,26 @@ def index():
             "return": bench_return,
             "volatility": bench_vol,
         }
+        comparison_stats = {
+            "excess_return": user_return - bench_return,
+            "vol_ratio": (user_vol / bench_vol) if bench_vol else None,
+        }
     except ValueError as exc:
         error = str(exc)
 
     return render_template(
         "index.html",
         symbol=symbol,
+        period_key=period_key,
+        period_options=PERIOD_OPTIONS,
+        range_label=PERIOD_OPTIONS[period_key][0],
+        start_date=start.date(),
+        end_date=end.date(),
         error=error,
         plot_html=plot_html,
         stats=stats,
         benchmark_stats=benchmark_stats,
+        comparison_stats=comparison_stats,
     )
 
 
