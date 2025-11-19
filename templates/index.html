@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Market Pulse | Stock vs S&amp;P 500</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #05060a;
+        --panel: #0d111a;
+        --panel-light: #111827;
+        --text: #f8fafc;
+        --muted: #9ca3af;
+        --accent: #22d3ee;
+        --accent-2: #6366f1;
+        --border: #1f2937;
+        --success: #22c55e;
+        --danger: #f43f5e;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      .app-shell {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        min-height: 100vh;
+      }
+
+      @media (max-width: 960px) {
+        .app-shell {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          position: static;
+          min-height: auto;
+        }
+      }
+
+      .sidebar {
+        background: var(--panel);
+        padding: 2rem 1.75rem 2.5rem;
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      .brand {
+        font-size: 1.5rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+      }
+
+      .sidebar p {
+        color: var(--muted);
+        line-height: 1.5;
+        margin: 0;
+      }
+
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      label {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 0.9rem 1rem;
+        border-radius: 0.75rem;
+        border: 1px solid var(--border);
+        background: var(--panel-light);
+        color: var(--text);
+        font-size: 1rem;
+      }
+
+      input::placeholder {
+        color: var(--muted);
+      }
+
+      button {
+        border: none;
+        border-radius: 0.8rem;
+        padding: 0.95rem;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: #05060a;
+      }
+
+      .sidebar-card {
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        padding: 1rem;
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .main-panel {
+        padding: 2.5rem clamp(1.5rem, 4vw, 3rem);
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      .range-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .range-pill span {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 1rem;
+      }
+
+      .metric-card {
+        background: var(--panel-light);
+        padding: 1.1rem 1.25rem;
+        border-radius: 1rem;
+        border: 1px solid var(--border);
+      }
+
+      .metric-card small {
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+
+      .metric-card h3 {
+        margin: 0.4rem 0 0;
+        font-size: 1.4rem;
+      }
+
+      .metric-card .delta {
+        margin-top: 0.3rem;
+        font-size: 0.95rem;
+      }
+
+      .metric-card .delta.positive {
+        color: var(--success);
+      }
+
+      .metric-card .delta.negative {
+        color: var(--danger);
+      }
+
+      .panel-card {
+        background: var(--panel-light);
+        border-radius: 1.25rem;
+        border: 1px solid var(--border);
+        padding: 1.5rem;
+      }
+
+      .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 1.1rem;
+      }
+
+      .chart-wrapper {
+        border-radius: 1rem;
+        overflow: hidden;
+      }
+
+      .two-column {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.25rem;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th,
+      td {
+        padding: 0.75rem 0;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+      }
+
+      th {
+        text-align: left;
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      .alert {
+        padding: 0.9rem 1rem;
+        border-radius: 0.85rem;
+        background: rgba(244, 63, 94, 0.15);
+        border: 1px solid rgba(244, 63, 94, 0.4);
+        color: #fecdd3;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div>
+          <div class="brand">Market Pulse</div>
+          <p>Compare any stock's trend, risk, and drawdown profile against the S&amp;P 500.</p>
+        </div>
+        <form method="post">
+          <div>
+            <label for="symbol">Stock ticker</label>
+            <input
+              type="text"
+              id="symbol"
+              name="symbol"
+              value="{{ symbol }}"
+              placeholder="e.g. MSFT"
+              required
+            />
+          </div>
+          <div>
+            <label for="period">Lookback window</label>
+            <select id="period" name="period">
+              {% for key, option in period_options.items() %}
+              <option value="{{ key }}" {% if key == period_key %}selected{% endif %}>
+                {{ option[0] }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit">Refresh insights</button>
+        </form>
+        <div class="sidebar-card">
+          <p class="range-pill">
+            Period
+            <span>{{ range_label }}</span>
+          </p>
+          <p>
+            {{ start_date.strftime('%b %d, %Y') }} → {{ end_date.strftime('%b %d, %Y') }}
+          </p>
+          {% if start_price and end_price %}
+          <p>
+            Start price <strong>${{ '%.2f'|format(start_price) }}</strong><br />
+            End price <strong>${{ '%.2f'|format(end_price) }}</strong>
+          </p>
+          {% endif %}
+        </div>
+      </aside>
+      <main class="main-panel">
+        {% if error %}
+        <div class="alert">{{ error }}</div>
+        {% endif %}
+
+        {% if plot_html %}
+        <div class="panel-header">
+          <div>
+            <p class="range-pill">
+              Benchmark
+              <span>S&amp;P 500 ({{ period_options[period_key][0] }})</span>
+            </p>
+            <h2 style="margin: 0.35rem 0 0; font-size: 1.8rem;">{{ symbol }} vs S&amp;P 500</h2>
+            <p style="margin-top: 0.2rem; color: var(--muted);">
+              Normalized growth of ${{ symbol }} relative to the benchmark with volatility, return, and drawdown deltas.
+            </p>
+          </div>
+        </div>
+
+        <section class="metrics-grid">
+          <div class="metric-card">
+            <small>{{ symbol }} cumulative return</small>
+            <h3>{{ (stats.cumulative_return * 100)|round(2) }}%</h3>
+            <div class="delta {{ 'positive' if stats.cumulative_return >= benchmark_stats.cumulative_return else 'negative' }}">
+              {{ (stats.cumulative_return - benchmark_stats.cumulative_return)*100 | round(2) }}% vs S&amp;P
+            </div>
+          </div>
+          <div class="metric-card">
+            <small>{{ symbol }} annualized return</small>
+            <h3>{{ (stats.annualized_return * 100)|round(2) }}%</h3>
+          </div>
+          <div class="metric-card">
+            <small>{{ symbol }} volatility</small>
+            <h3>{{ (stats.volatility * 100)|round(2) }}%</h3>
+            <div class="delta {{ 'positive' if comparison_stats.vol_ratio and comparison_stats.vol_ratio < 1 else 'negative' }}">
+              {% if comparison_stats.vol_ratio %}
+              {{ comparison_stats.vol_ratio|round(2) }}× of benchmark
+              {% else %}
+              —
+              {% endif %}
+            </div>
+          </div>
+          <div class="metric-card">
+            <small>{{ symbol }} max drawdown</small>
+            <h3>{{ (stats.max_drawdown * 100)|round(2) }}%</h3>
+            <div class="delta {{ 'positive' if comparison_stats.drawdown_gap >= 0 else 'negative' }}">
+              {{ (comparison_stats.drawdown_gap * 100)|round(2) }}% vs benchmark
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <div class="panel-header">
+            <h3 class="panel-title">Performance chart</h3>
+            <span style="color: var(--muted);">Indexed to 100 on {{ start_date.strftime('%b %d, %Y') }}</span>
+          </div>
+          <div class="chart-wrapper">{{ plot_html|safe }}</div>
+        </section>
+
+        <section class="two-column">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3 class="panel-title">Benchmark snapshot</h3>
+              <span style="color: var(--muted);">S&amp;P 500</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <small>Cumulative return</small>
+                <h3>{{ (benchmark_stats.cumulative_return * 100)|round(2) }}%</h3>
+              </div>
+              <div class="metric-card">
+                <small>Annualized return</small>
+                <h3>{{ (benchmark_stats.annualized_return * 100)|round(2) }}%</h3>
+              </div>
+              <div class="metric-card">
+                <small>Volatility</small>
+                <h3>{{ (benchmark_stats.volatility * 100)|round(2) }}%</h3>
+              </div>
+              <div class="metric-card">
+                <small>Max drawdown</small>
+                <h3>{{ (benchmark_stats.max_drawdown * 100)|round(2) }}%</h3>
+              </div>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3 class="panel-title">Relative performance</h3>
+              <span style="color: var(--muted);">Compared to benchmark</span>
+            </div>
+            <table>
+              <tr>
+                <th>Metric</th>
+                <th>Value</th>
+              </tr>
+              <tr>
+                <td>Excess return</td>
+                <td>{{ (comparison_stats.excess_return * 100)|round(2) }}%</td>
+              </tr>
+              <tr>
+                <td>Volatility ratio</td>
+                <td>
+                  {% if comparison_stats.vol_ratio %}
+                  {{ comparison_stats.vol_ratio|round(2) }}×
+                  {% else %}
+                  N/A
+                  {% endif %}
+                </td>
+              </tr>
+              <tr>
+                <td>Drawdown gap</td>
+                <td>{{ (comparison_stats.drawdown_gap * 100)|round(2) }}%</td>
+              </tr>
+            </table>
+            <p style="margin-top: 1rem; color: var(--muted); line-height: 1.6;">
+              Positive excess return and a sub-1× volatility ratio indicate risk-adjusted outperformance against the index.
+            </p>
+          </div>
+        </section>
+        {% endif %}
+      </main>
+    </div>
+  </body>
+</html>
